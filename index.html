@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Style Atlas v0.5｜三語工作台</title>
+<title>Style Atlas v0.8｜配方編輯</title>
 <style>
 :root{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#2b242a;background:#f4f0ec;--paper:#fffcf9;--line:#e5ddd8;--muted:#685c66;--plum:#604257;--accent:#a87190;--pale:#f0e3ea;--dark:#342830;--mono:ui-monospace,"Cascadia Mono",monospace;--serif:"Iowan Old Style","Noto Serif TC","Songti TC","Yu Mincho",Georgia,serif}
 *,*::before,*::after{box-sizing:border-box}
@@ -95,11 +95,23 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:14px}
 .recipe-card{padding:16px;text-align:left;display:flex;gap:15px;align-items:center;min-height:118px;justify-content:flex-start;overflow-wrap:anywhere}
 .recipe-card:hover{background:#faf3f7}
-.recipe-card .example-thumb{width:86px;height:86px;flex:0 0 86px;object-fit:contain;background:#f4eeeb;border-radius:8px}
+.archive-example-frame{position:relative;display:grid;place-items:center;flex:0 0 86px;width:86px;border-radius:8px;overflow:hidden;background:#f4eeeb}
+.archive-example-frame.has-carousel{touch-action:pan-y pinch-zoom}
+.archive-example-frame .example-thumb{display:block;width:86px;height:86px;object-fit:contain;pointer-events:none}
+.recipe-card .seed-crop{width:86px;margin:0}
+.archive-example-count,.example-badge{position:absolute;right:4px;bottom:4px;background:var(--dark);color:#fff;padding:2px 5px;border-radius:4px;font-size:.68rem;line-height:1.2}
 .recipe-example{margin-top:16px;padding-top:14px;border-top:1px solid #e3dad6}
-.recipe-example h3{font-size:1rem;margin:0 0 8px}
-.recipe-example img{display:block;width:100%;max-height:400px;object-fit:contain;border-radius:8px;background:#f4eeeb;margin-bottom:8px}
-.recipe-example .example-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.example-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.recipe-example h3{font-size:1rem;margin:0}
+.example-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+button.example-slot{position:relative;width:100%;min-height:44px;aspect-ratio:4/5;overflow:hidden;padding:0;background:#f4eeeb}
+.example-slot img{display:block;width:100%;height:100%;object-fit:contain}
+.example-preview{margin:6px 0;color:var(--plum)}
+.example-preview summary{cursor:pointer;font-size:.84rem}
+.example-preview img{display:block;width:100%;max-height:400px;margin:6px 0;object-fit:contain;background:#f4eeeb;border-radius:8px}
+button.example-slot[aria-pressed="true"]{border-color:var(--plum);box-shadow:inset 0 0 0 1px var(--plum)}
+button.example-empty{border-style:dashed;color:var(--muted);font-size:1.2rem;background:transparent}
+.recipe-example .example-actions{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .recipe-example .example-actions button{font-size:.83rem;padding:5px 8px}
 .thumb{width:86px;flex:0 0 86px;border-radius:8px;background:var(--dark);pointer-events:none}
 .card-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:7px}
@@ -192,6 +204,24 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
   .top nav{order:3;flex-basis:100%}
   #ui-language{margin-left:auto}
 }
+.transfer-panel{padding:12px 16px;margin-bottom:20px}
+.transfer-panel summary{cursor:pointer;font-weight:650}
+.transfer-panel .actions{flex-wrap:wrap;margin-top:9px}
+.transfer-panel .minor{margin-top:8px}
+.release-fields{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.release-fields label{flex:1 1 200px}
+.release-fields .field-label{margin:0 0 4px}
+.recipe-editor{margin:12px 0;padding:12px;border:1px solid #6f5c69;border-radius:9px;background:#382d35}
+.recipe-editor summary{cursor:pointer;font-weight:650}
+.recipe-editor form,.recipe-editor.is-inline{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin-top:9px}
+.recipe-editor .edit-field{display:grid;gap:4px;flex:1 1 140px;min-width:0;font-size:.85rem}
+.recipe-editor .edit-field.wide{flex-basis:100%}
+.recipe-editor input:not([type=checkbox]),.recipe-editor select{width:100%;min-width:0;min-height:36px}
+.recipe-editor input[type=color]{padding:3px;background:#43343f;border:1px solid #8d7183;border-radius:6px;cursor:pointer}
+.recipe-editor .edit-actions{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
+.recipe-editor fieldset{flex-basis:100%;border:1px solid #6f5c69;border-radius:6px;font-size:.85rem;min-width:0}
+.recipe-editor fieldset label{display:flex;gap:6px;align-items:center}
+.recipe-editor fieldset input{width:auto;min-height:0}
 </style>
 </head>
 <body>
@@ -199,17 +229,37 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
   <div class="shell">
     <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Style Atlas</div>
     <nav aria-label="主頁面"><button id="tab-work" type="button" aria-pressed="true">工作台</button><button id="tab-archive" type="button" aria-pressed="false">配方圖鑑</button></nav>
-    <span class="scope">Workbench v0.5 · 自訂例圖</span>
+    <span class="scope">Workbench v0.8 · 配方編輯</span>
     <select id="ui-language" aria-label="介面語言"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option></select>
   </div>
 </header>
 <main class="shell">
+  <details class="transfer-panel surface" id="transfer-panel">
+    <summary>備份與配方包</summary>
+    <div class="actions">
+      <button type="button" id="export-backup">匯出整庫備份</button>
+      <button type="button" id="import-pack">匯入 ZIP</button>
+      <input type="file" id="transfer-file" accept=".zip,application/zip" hidden>
+    </div>
+    <p class="minor">匯入會保留本機資料。有衝突的配方另存為副本。</p>
+    <details>
+      <summary>發行單份配方</summary>
+      <p class="minor" id="pack-selection"></p>
+      <div class="release-fields">
+        <label><span class="field-label">創作者（選填）</span><input id="pack-creator" class="textinput" maxlength="120"></label>
+        <label><span class="field-label">使用條件或授權說明（選填）</span><input id="pack-usage" class="textinput" maxlength="400"></label>
+      </div>
+      <div class="actions"><button type="button" id="export-pack">匯出目前配方包</button></div>
+    </details>
+    <p class="minor" id="transfer-status" role="status"></p>
+  </details>
   <section id="work">
     <div class="hero">
       <div>
         <p class="eyebrow">服裝風格配方</p>
         <div class="hero-title"><h1 id="recipe-title">暗黑浪漫</h1><span class="code" id="recipe-code">0008</span></div>
         <p class="hero-note" id="recipe-state" aria-live="polite"></p>
+        <p class="minor" id="recipe-credit" hidden></p>
       </div>
       <div class="actions"><button id="save-copy" type="button">另存為新配方</button><button class="primary" id="save-revision" type="button">儲存修訂</button></div>
     </div>
@@ -224,14 +274,30 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
         <h3>審美強度</h3>
         <div class="controls" id="controls"></div>
         <section class="recipe-example" aria-labelledby="example-heading">
-          <h3 id="example-heading">配方例圖</h3>
-          <img id="recipe-example-image" alt="自訂配方例圖" hidden>
+          <div class="example-header">
+            <h3 id="example-heading">配方樣板圖</h3>
+            <span class="minor" id="example-count">0 / 4</span>
+          </div>
+          <div class="example-slots" id="example-slots"></div>
           <div class="example-actions">
-            <button type="button" id="example-choose" aria-describedby="example-hint">上傳例圖</button>
-            <button type="button" id="example-remove" hidden>還原預設</button>
+            <button type="button" id="example-choose" aria-describedby="example-hint">新增樣板圖</button>
+          </div>
+          <div id="example-tools" hidden>
+            <p class="minor" id="example-selected"></p>
+            <details class="example-preview">
+              <summary>查看樣板大圖</summary>
+              <img id="example-preview-image" alt="">
+            </details>
+            <div class="example-actions">
+              <button type="button" id="example-replace">替換</button>
+              <button type="button" id="example-cover">設為封面</button>
+              <button type="button" id="example-left">前移</button>
+              <button type="button" id="example-right">後移</button>
+              <button type="button" id="example-remove">刪除</button>
+            </div>
           </div>
           <input type="file" id="example-file" accept="image/jpeg,image/png,image/webp" hidden>
-          <p class="minor" id="example-hint">每份配方一張，儲存在這個瀏覽器。</p>
+          <p class="minor" id="example-hint">每份配方最多四張樣板圖，儲存在此瀏覽器。</p>
           <p class="minor" id="example-status" role="status"></p>
         </section>
         <details class="seed-source" id="seed-source" hidden>
@@ -291,6 +357,20 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
         <section id="view-color" class="advanced-view" aria-label="色彩構成" hidden>
           <h3>色彩構成</h3>
           <p class="minor" id="palette-basis"></p>
+          <details class="recipe-editor">
+            <summary>新增或編輯色票</summary>
+            <form id="swatch-form">
+              <label class="edit-field">色票<select class="dark-select" id="swatch-item"></select></label>
+              <label class="edit-field">顏色<input id="swatch-hex" type="color"></label>
+              <label class="edit-field">名稱（目前語言）<input id="swatch-name" type="text" class="dark-select" maxlength="100"></label>
+              <label class="edit-field">配色角色<select id="swatch-role" class="dark-select"><option value="dominant">主色</option><option value="secondary">輔色</option><option value="accent">點綴</option></select></label>
+              <div class="edit-actions">
+                <button id="swatch-apply" class="quiet" type="submit">新增色票</button>
+                <button id="swatch-remove" class="quiet" type="button" hidden>刪除色票</button>
+                <button id="assign-shares" class="quiet" type="button" hidden>以等分開始調比例</button>
+              </div>
+            </form>
+          </details>
           <div class="palette-grid"><div class="palette-ring" id="palette-ring" role="group" aria-label="可拖曳分界的色彩比例環"><span aria-hidden="true">100%</span></div><ul class="palette-legend" id="palette-legend"></ul></div>
           <div class="palette-edit" id="palette-edit">
             <label>調整色票<select class="dark-select" id="palette-select"></select></label>
@@ -303,11 +383,32 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
           <div class="minor" id="recipe-priority" hidden><strong>生成重點</strong><p id="recipe-priority-text"></p><p id="recipe-priority-evidence"></p></div>
           <p class="minor" id="fiber-note"></p>
           <pre class="minor fiber-composition" id="fiber-composition" hidden></pre>
+          <details class="recipe-editor">
+            <summary>新增或編輯單品</summary>
+            <p class="minor">文字儲存在目前介面語言。切換語言可補寫對應版本。</p>
+            <form id="garment-form">
+              <label class="edit-field wide">單品<select id="garment-item" class="dark-select"></select></label>
+              <label class="edit-field">單品名稱<input id="garment-name" class="dark-select" type="text" maxlength="120"></label>
+              <label class="edit-field">材質<input id="garment-fabric" class="dark-select" type="text" maxlength="120"></label>
+              <label class="edit-field">單品顏色<input id="garment-color" class="dark-select" type="text" maxlength="100"></label>
+              <label class="edit-field">剪裁或穿法<input id="garment-styling" class="dark-select" type="text" maxlength="200"></label>
+              <fieldset id="garment-detail-panel" hidden><legend>保留既有細節</legend><div id="garment-coded-details"></div></fieldset>
+              <div class="edit-actions">
+                <button id="garment-apply" class="quiet" type="submit">新增單品</button>
+                <button id="garment-remove" class="quiet" type="button" hidden>刪除單品</button>
+              </div>
+            </form>
+          </details>
           <ol class="layer-list" id="garment-list"></ol>
         </section>
         <section id="view-silhouette" class="advanced-view" aria-label="服裝輪廓" hidden>
           <h3 id="silhouette-title">服裝輪廓</h3>
           <p class="minor" id="silhouette-note"></p>
+          <form id="silhouette-color-form" class="recipe-editor is-inline">
+            <label class="edit-field">配方主色<input id="silhouette-color" type="color" value="#74516a"></label>
+            <button class="quiet" type="submit">套用主色</button>
+            <button class="quiet" id="silhouette-palette-link" type="button">編輯完整配色</button>
+          </form>
           <canvas class="silhouette-canvas" id="silhouette-canvas" width="960" height="570" aria-hidden="true"></canvas>
           <p class="minor" id="silhouette-garments"></p>
           <div class="shape-choices" id="shape-choices" role="group" aria-label="點選示意圖以更改輪廓"></div>
@@ -468,26 +569,6 @@ const uiMessages = {
   "審美強度": [
     "Style Intensities",
     "スタイルの強度"
-  ],
-  "配方例圖": [
-    "Recipe Example Image",
-    "レシピ作例画像"
-  ],
-  "自訂配方例圖": [
-    "Custom recipe example image",
-    "カスタム作例画像"
-  ],
-  "上傳例圖": [
-    "Upload Example",
-    "作例をアップロード"
-  ],
-  "還原預設": [
-    "Restore Default",
-    "既定に戻す"
-  ],
-  "每份配方一張，儲存在這個瀏覽器。": [
-    "One image per recipe, saved in this browser.",
-    "作例はレシピごとに1枚、このブラウザーに保存されます。"
   ],
   "查看原圖格與輔助指標": [
     "View Source Panel and Extra Metrics",
@@ -1041,10 +1122,6 @@ const uiMessages = {
     "Select a point to apply that recipe’s style values to the draft.",
     "点を選ぶと、そのレシピのスタイル値が下書きに適用されます。"
   ],
-  "更換例圖": [
-    "Replace Example",
-    "作例を差し替え"
-  ],
   "請使用 20 MB 以內的 JPG、PNG 或 WebP。": [
     "Choose a JPG, PNG, or WebP image of 20 MB or less.",
     "20 MB以下のJPG、PNG、WebP画像を選んでください。"
@@ -1060,18 +1137,6 @@ const uiMessages = {
   "正在處理例圖…": [
     "Processing example image…",
     "作例画像を処理中…"
-  ],
-  "正在還原預設…": [
-    "Restoring the default…",
-    "既定の画像を復元中…"
-  ],
-  "已儲存為主例圖。": [
-    "Saved as the main example.",
-    "メインの作例として保存しました。"
-  ],
-  "已還原預設。": [
-    "Default restored.",
-    "既定の画像に戻しました。"
   ],
   "無法儲存例圖。請確認瀏覽器有可用空間後重試。": [
     "Could not save the example. Check browser storage and try again.",
@@ -1129,10 +1194,6 @@ const uiMessages = {
     "Applied style values from {0} {1} to the draft.",
     "「{0} {1}」のスタイル値を下書きに適用しました。"
   ],
-  "{0}的自訂例圖": [
-    "Custom example for {0}",
-    "{0}のカスタム作例"
-  ],
   "介面語言": [
     "Interface Language",
     "表示言語"
@@ -1141,13 +1202,273 @@ const uiMessages = {
     "Mori Girl, 森ガール, 1032",
     "森ガール、Mori Girl、1032"
   ],
-  "Workbench v0.5 · 自訂例圖": [
-    "Workbench v0.5",
-    "Workbench v0.5"
+  "Workbench v0.8 · 配方編輯": [
+    "Workbench v0.8",
+    "Workbench v0.8"
   ],
-  "Style Atlas v0.5｜三語工作台": [
-    "Style Atlas v0.5 | Workbench",
-    "Style Atlas v0.5｜ワークベンチ"
+  "Style Atlas v0.8｜配方編輯": [
+    "Style Atlas v0.8 | Recipe Editing",
+    "Style Atlas v0.8｜レシピ編集"
+  ],
+  "配方樣板圖": [
+    "Recipe Examples",
+    "レシピ作例"
+  ],
+  "新增樣板圖": [
+    "Add Examples",
+    "作例を追加"
+  ],
+  "每份配方最多四張樣板圖，儲存在此瀏覽器。": [
+    "Up to four images per recipe, saved in this browser.",
+    "レシピごとに最大4枚の作例をこのブラウザーに保存できます。"
+  ],
+  "替換": [
+    "Replace",
+    "差し替え"
+  ],
+  "設為封面": [
+    "Set as Cover",
+    "表紙にする"
+  ],
+  "前移": [
+    "Move Earlier",
+    "前へ移動"
+  ],
+  "後移": [
+    "Move Later",
+    "後ろへ移動"
+  ],
+  "刪除": [
+    "Delete",
+    "削除"
+  ],
+  "封面": [
+    "Cover",
+    "表紙"
+  ],
+  "查看樣板大圖": [
+    "View Larger Example",
+    "作例を拡大表示"
+  ],
+  "樣板圖 {0}": [
+    "Example {0}",
+    "作例{0}"
+  ],
+  "目前選取樣板圖 {0}": [
+    "Selected: example {0}",
+    "選択中：作例{0}"
+  ],
+  "可左右滑動或用方向鍵查看樣板圖。": [
+    "Swipe or use the arrow keys to browse the examples.",
+    "左右にスワイプするか、矢印キーで作例を切り替えられます。"
+  ],
+  "樣板圖已變更，請重新開啟工作台。": [
+    "This example has changed. Reopen the workbench.",
+    "作例が変更されました。ワークベンチを開き直してください。"
+  ],
+  "每份配方最多四張樣板圖。": [
+    "Each recipe can have up to four examples.",
+    "レシピごとの作例は最大4枚です。"
+  ],
+  "已替換樣板圖。": [
+    "Example replaced.",
+    "作例を差し替えました。"
+  ],
+  "已新增樣板圖。": [
+    "Examples added.",
+    "作例を追加しました。"
+  ],
+  "已調整順序。": [
+    "Example order updated.",
+    "作例の並び順を変更しました。"
+  ],
+  "已刪除樣板圖。": [
+    "Example deleted.",
+    "作例を削除しました。"
+  ],
+  "已設為圖鑑封面。": [
+    "Recipe library cover updated.",
+    "図鑑の表紙を変更しました。"
+  ],
+  "備份與配方包": [
+    "Backups & Recipe Packs",
+    "バックアップとレシピパック"
+  ],
+  "匯出整庫備份": [
+    "Export Library Backup",
+    "ライブラリをバックアップ"
+  ],
+  "匯入 ZIP": [
+    "Import ZIP",
+    "ZIPをインポート"
+  ],
+  "匯入會保留本機資料。有衝突的配方另存為副本。": [
+    "Import keeps local data. Conflicting recipes are saved as copies.",
+    "インポートしても端末内のデータは保持されます。競合するレシピはコピーとして保存します。"
+  ],
+  "發行單份配方": [
+    "Package One Recipe",
+    "レシピを個別にパック"
+  ],
+  "創作者（選填）": [
+    "Creator (optional)",
+    "制作者（任意）"
+  ],
+  "使用條件或授權說明（選填）": [
+    "Usage or license notes (optional)",
+    "利用条件・ライセンス（任意）"
+  ],
+  "匯出目前配方包": [
+    "Export Current Recipe Pack",
+    "現在のレシピパックをエクスポート"
+  ],
+  "配方包使用已儲存的 {0} · R{1}，並附上這份配方的樣板圖。": [
+    "This pack includes saved recipe {0} · R{1} and its example images.",
+    "保存済みの「{0}」· R{1} と作例画像をパックに含めます。"
+  ],
+  "無法讀取這個 Style Atlas 備份或配方包。": [
+    "This Style Atlas backup or recipe pack could not be read.",
+    "このStyle Atlasのバックアップまたはレシピパックを読み込めません。"
+  ],
+  "備份超過 512 MB。請改用單份配方包。": [
+    "The backup exceeds 512 MB. Use individual recipe packs instead.",
+    "バックアップが512 MBを超えています。個別のレシピパックをご利用ください。"
+  ],
+  "目前無法讀取樣板圖資料，請在原本的瀏覽器開啟工作台。": [
+    "Example images are unavailable. Open the workbench in the original browser.",
+    "作例画像を読み込めません。元のブラウザーでワークベンチを開いてください。"
+  ],
+  "正在準備 ZIP…": [
+    "Preparing ZIP…",
+    "ZIPを準備しています…"
+  ],
+  "已匯出 {0} 份配方、{1} 張樣板圖。": [
+    "Exported {0} recipes and {1} example images.",
+    "{0}件のレシピと{1}枚の作例画像をエクスポートしました。"
+  ],
+  "無法匯出 ZIP，請重試。": [
+    "Could not export ZIP. Try again.",
+    "ZIPをエクスポートできません。もう一度お試しください。"
+  ],
+  "樣板圖剛有變更，請重新匯入。": [
+    "Example images just changed. Please retry the import.",
+    "作例画像が変更されました。もう一度インポートしてください。"
+  ],
+  "正在檢查備份…": [
+    "Checking the archive…",
+    "アーカイブを確認しています…"
+  ],
+  "已匯入 {0} 份配方，其中 {1} 份另存為副本。": [
+    "Imported {0} recipes, including {1} saved as copies.",
+    "{0}件のレシピを読み込み、うち{1}件をコピーとして保存しました。"
+  ],
+  "匯入未完成，請確認瀏覽器有可用空間後重試。": [
+    "Import did not complete. Check browser storage and try again.",
+    "インポートが完了しませんでした。ブラウザーの空き容量を確認して再試行してください。"
+  ],
+  "可新增色票，或修改配方的參考色。": [
+    "Add swatches or change the recipe’s reference colors.",
+    "色見本を追加したり、レシピの参考色を変更したりできます。"
+  ],
+  "可新增單品，或修改材質、顏色與穿法。": [
+    "Add garments or edit their materials, colors and styling.",
+    "アイテムの追加や、素材・色・着こなしの編集ができます。"
+  ],
+  "點選輪廓以套用造型，也可在此修改主色。": [
+    "Choose a silhouette to apply it, or edit the main color here.",
+    "シルエットを選んで適用し、メインカラーもここで変更できます。"
+  ],
+  "新增或編輯色票": [
+    "Add or Edit Swatches",
+    "色見本を追加・編集"
+  ],
+  "色票": [
+    "Swatch",
+    "色見本"
+  ],
+  "顏色": [
+    "Color",
+    "色"
+  ],
+  "名稱（目前語言）": [
+    "Name (current language)",
+    "名前（表示言語）"
+  ],
+  "配色角色": [
+    "Palette Role",
+    "配色の役割"
+  ],
+  "新增色票": [
+    "Add Swatch",
+    "色見本を追加"
+  ],
+  "套用色票": [
+    "Apply Swatch Changes",
+    "色見本に適用"
+  ],
+  "刪除色票": [
+    "Delete Swatch",
+    "色見本を削除"
+  ],
+  "以等分開始調比例": [
+    "Start with Equal Shares",
+    "均等な比率から調整"
+  ],
+  "新增或編輯單品": [
+    "Add or Edit Garments",
+    "アイテムを追加・編集"
+  ],
+  "文字儲存在目前介面語言。切換語言可補寫對應版本。": [
+    "Text is saved in the current interface language. Switch languages to add translations.",
+    "入力内容は現在の表示言語で保存されます。言語を切り替えると他言語版を追加できます。"
+  ],
+  "單品": [
+    "Garment",
+    "アイテム"
+  ],
+  "單品名稱": [
+    "Garment Name",
+    "アイテム名"
+  ],
+  "材質": [
+    "Material",
+    "素材"
+  ],
+  "單品顏色": [
+    "Garment Color",
+    "アイテムの色"
+  ],
+  "剪裁或穿法": [
+    "Cut or Styling",
+    "シルエットや着こなし"
+  ],
+  "保留既有細節": [
+    "Keep Existing Details",
+    "既存のディテールを残す"
+  ],
+  "新增單品": [
+    "Add Garment",
+    "アイテムを追加"
+  ],
+  "套用單品變更": [
+    "Apply Garment Changes",
+    "アイテムの変更を適用"
+  ],
+  "刪除單品": [
+    "Delete Garment",
+    "アイテムを削除"
+  ],
+  "配方主色": [
+    "Recipe Main Color",
+    "レシピのメインカラー"
+  ],
+  "套用主色": [
+    "Apply Main Color",
+    "メインカラーを適用"
+  ],
+  "編輯完整配色": [
+    "Edit Full Palette",
+    "配色全体を編集"
   ]
 };
 const uiLanguageKey = "style-atlas-interface-language";
@@ -1191,7 +1512,7 @@ function bindStaticUi() {
 }
 function renderInterfaceLanguage() {
   document.documentElement.lang = uiLanguage;
-  document.title = t("Style Atlas v0.5｜三語工作台");
+  document.title = t("Style Atlas v0.8｜配方編輯");
   $("ui-language").value = uiLanguage;
   staticUi.forEach((apply) => apply());
   renderArchiveCategories();
@@ -1203,6 +1524,7 @@ function renderInterfaceLanguage() {
   showView(activeView);
   renderWork();
   if (screen === "archive") buildArchive();
+  transferStatus(...transferMessage);
 }
 bindStaticUi();
 
@@ -1272,7 +1594,8 @@ const isDirty = () => JSON.stringify(saved.name ?? null) !== JSON.stringify(draf
   || axes.some(([key]) => getValue(saved, key) !== getValue(draft, key))
   || JSON.stringify(colorPalette(saved)) !== JSON.stringify(colorPalette(draft))
   || saved.parameters["form.silhouette"] !== draft.parameters["form.silhouette"]
-  || JSON.stringify(saved.garments) !== JSON.stringify(draft.garments);
+  || JSON.stringify(saved.garments) !== JSON.stringify(draft.garments)
+  || Boolean(saved.outfit_edited) !== Boolean(draft.outfit_edited);
 const sliders = new Map();
 
 const phrases = {
@@ -1330,7 +1653,7 @@ const promptIntents = {
 function seedPrompt(recipe, lang) {
   const { axes: allAxes, labels } = collection.scale;
   const garments = describeGarments(recipe, lang);
-  const priority = recipe.recipe_refinement?.priority_description?.[lang];
+  const priority = recipe.outfit_edited ? undefined : recipe.recipe_refinement?.priority_description?.[lang];
   const priorityLabel = {"zh-Hant": "主要單品與穿法。", ja: "主なアイテムと着こなし。", en: "Primary garments and styling. "}[lang];
   const weights = allAxes.map((axis, i) => ({
     label: labels[lang][i],
@@ -1365,7 +1688,7 @@ function renderOutput() {
     if (isDirty() && seedReference(draft)) payload.validation = derivedValidation();
     $("output").value = JSON.stringify(payload, null, 2);
   } else {
-    const prompt = seedReference(draft) ? seedPrompt(draft, lang) : customPrompt(draft, lang);
+    const prompt = seedReference(draft) || draft.outfit_edited ? seedPrompt(draft, lang) : customPrompt(draft, lang);
     $("output").value = outputMode === "tags"
       ? [...(intent.tags?.[lang] ?? []), ...prompt.tags].join(lang === "en" ? ", " : "、")
       : [intent.lead[lang], ...prompt.text].filter(Boolean).join(lang === "en" ? " " : "");
@@ -1389,17 +1712,20 @@ function customPrompt(recipe, lang) {
 function derivedValidation() {
   return {source_alignment: "derived_unreviewed", generation_mapping: "untested"};
 }
+function configureSourceCrop(crop, ref) {
+  const [sx, sy, right, bottom] = ref.crop_px;
+  const w = right - sx, h = bottom - sy;
+  const [imageW, imageH] = collection.source.image_dimensions_px;
+  crop.style.aspectRatio = w + " / " + h;
+  crop.style.backgroundSize = (100 * imageW / w) + "% " + (100 * imageH / h) + "%";
+  crop.style.backgroundPosition = (100 * sx / (imageW - w)) + "% " + (100 * sy / (imageH - h)) + "%";
+}
 function renderSource() {
   const ref = seedReference(draft);
   $("seed-source").hidden = !ref;
   if (!ref) return;
-  const [sx, sy, right, bottom] = ref.crop_px;
-  const w = right - sx, h = bottom - sy;
-  const [imageW, imageH] = collection.source.image_dimensions_px;
   const crop = $("seed-crop");
-  crop.style.aspectRatio = w + " / " + h;
-  crop.style.backgroundSize = (100 * imageW / w) + "% " + (100 * imageH / h) + "%";
-  crop.style.backgroundPosition = (100 * sx / (imageW - w)) + "% " + (100 * sy / (imageH - h)) + "%";
+  configureSourceCrop(crop, ref);
   crop.setAttribute("aria-label", t("原圖第 {0} 格 · {1}", ref.source_number, ref.source_name_ja));
   $("seed-caption").textContent = localizedName(ref.source_category_name) + " · " + t("第 {0} 格", ref.source_number) + " · " + ref.source_name_ja;
   $("seed-extra").textContent = collection.scale.axes.slice(6).map((key, index) =>
@@ -1412,6 +1738,12 @@ function renderWork(includeInputs = true) {
     + (hasSpacePreview() ? t(" · 三維座標待確認") : "")
     + (seedReference(draft) ? isSeedBaseline(saved) && !isDirty()
       ? t(" · 種子配方，已對照原圖") : t(" · 由種子配方衍生") : "");
+  $("pack-selection").textContent = t("配方包使用已儲存的 {0} · R{1}，並附上這份配方的樣板圖。", baseName(saved) || saved.display_code, saved.revision);
+  const originalCard = saved.original_card;
+  const credit = $("recipe-credit");
+  credit.textContent = [typeof originalCard?.creator === "string" ? originalCard.creator : "",
+    typeof originalCard?.usage === "string" ? originalCard.usage : ""].filter(Boolean).join(" · ");
+  credit.hidden = !credit.textContent;
   $("save-revision").disabled = !isDirty() || saving;
   $("save-copy").disabled = saving;
   if (includeInputs) {
@@ -1449,7 +1781,7 @@ function keepEditing() {
   return (isDirty() || hasSpacePreview()) && !window.confirm(t("目前有未儲存的調整或尚未確認的座標。要切換配方嗎？"));
 }
 async function save(asCopy) {
-  if (saving || (!asCopy && !isDirty())) return;
+  if (saving || transferBusy || (!asCopy && !isDirty())) return;
   saving = true;
   renderWork(false);
   const write = () => {
@@ -1628,6 +1960,7 @@ for (const [id, mode] of [["chart", "radar"], ["chart-xy", "xy"]]) {
   }
 }
 function buildArchive() {
+  stopArchiveCarousel?.();
   const find = $("search").value.trim().toLocaleLowerCase();
   const category = $("seed-category").value;
   const result = library.records.map((versions) => versions.at(-1)).filter((recipe) => {
@@ -1681,14 +2014,16 @@ function buildArchive() {
       const note = isSeedBaseline(recipe) ? localizedName(ref.source_category_name) : t("衍生 · ") + localizedName(ref.source_category_name);
       info.append(element("span", note + " · " + ref.source_name_ja, "minor card-category"));
     }
-    const example = exampleUrls.get(recipe.recipe_id);
-    if (example) {
-      const image = document.createElement("img");
-      image.className = "example-thumb";
-      image.alt = "";
-      image.loading = "lazy";
-      image.src = example;
-      card.append(image, info);
+    const album = exampleAlbums.get(recipe.recipe_id);
+    if (album) {
+      card.append(archiveExampleCarousel(card, album), info);
+    } else if (ref) {
+      const frame = element("span", "", "archive-example-frame");
+      const crop = element("span", "", "seed-crop");
+      frame.setAttribute("aria-hidden", "true");
+      configureSourceCrop(crop, ref);
+      frame.append(crop);
+      card.append(frame, info);
     } else {
       card.append(thumb, info);
     }
@@ -1699,6 +2034,7 @@ function buildArchive() {
   }
 }
 function openRecipe(recipe) {
+  if (transferBusy) return;
   if (recipe.recipe_id === draft.recipe_id && recipe.revision === saved.revision) {
     showScreen("work");
     return;
@@ -1711,6 +2047,7 @@ function openRecipe(recipe) {
   showScreen("work");
 }
 function showScreen(next) {
+  if (next !== "archive") stopArchiveCarousel?.();
   screen = next;
   $("work").hidden = screen !== "work";
   $("archive").hidden = screen !== "archive";
@@ -1809,8 +2146,8 @@ $("download").addEventListener("click", () => {
 const viewLabels = {
   space: "拖空白處旋轉，拖亮點預覽座標。確認後套用。",
   color: "拖曳比例環分界，直接調配色彩。",
-  garments: "在單品卡上點選表面質感或層次細節。",
-  silhouette: "點選輪廓示意圖，將造型套用至配方。",
+  garments: "可新增單品，或修改材質、顏色與穿法。",
+  silhouette: "點選輪廓以套用造型，也可在此修改主色。",
   galaxy: "比較目前配方與圖鑑中其他配方的審美強度。"
 };
 const baseInstructions = {
@@ -1970,7 +2307,7 @@ function renderColor() {
   const palette = colorPalette(draft);
   const swatches = swatchesIn(draft);
   const full = hasShares(swatches);
-  $("chart-instructions").textContent = full ? t(viewLabels.color) : t("查看配方的參考色票。");
+  $("chart-instructions").textContent = full ? t(viewLabels.color) : t("可新增色票，或修改配方的參考色。");
   $("palette-basis").textContent = !swatches.length ? t("這份配方尚未設定色票。")
     : palette.basis === "visible_outfit_area" ? t("比例以整套服裝可見面積為基準。")
     : palette.source === "estimated_palette_not_sampled" ? t("原插畫的目視參考色，配色比例未設定。")
@@ -2001,6 +2338,7 @@ function renderColor() {
     $("palette-share").value = selected.share;
     $("palette-share-label").textContent = colorName(selected, uiLanguage) + " " + selected.share + "%";
   }
+  renderSwatchEditor();
 }
 function redistributeShares(swatches, chosen, target) {
   const other = swatches.map((swatch, index) => ({share: swatch.share, index})).filter(({index}) => index !== chosen);
@@ -2339,7 +2677,7 @@ const silhouetteTypes = {
 };
 const translations = {"zh-Hant": 0, ja: 1, en: 2};
 const garmentName = (garment, lang = "zh-Hant") =>
-  garment.name?.[lang] ?? garmentLabels[garment.category_id]?.[translations[lang]] ?? garment.category_id ?? "未分類單品";
+  recipeField(garment.name, lang) || (garmentLabels[garment.category_id]?.[translations[lang]] ?? garment.category_id ?? "未分類單品");
 const detailName = (key, lang = "zh-Hant") => detailLabels[key]?.[translations[lang]] ?? key;
 const shapeIds = Object.keys(silhouetteTypes);
 const finishes = ["charcoal_matte", "charcoal_satin"];
@@ -2347,11 +2685,19 @@ function describeGarments(recipe, lang) {
   const garments = recipe.garments ?? [];
   const outline = silhouetteTypes[recipe.parameters["form.silhouette"]]?.names[translations[lang]];
   const phrases = garments.map((garment) => {
-    const details = (garment.details ?? []).filter((key) => key !== "dusty_pink_bow");
+    const details = (garment.details ?? []).filter((key) => recipe.outfit_edited || key !== "dusty_pink_bow");
     const name = garmentName(garment, lang);
-    if (details.length === 1 && ["pale_gray_pink_visible_hem", "underskirt_hidden"].includes(details[0])) return detailName(details[0], lang);
-    const finish = details.find((key) => finishes.includes(key));
-    const features = details.filter((key) => !finishes.includes(key)).map((key) => detailName(key, lang));
+    const custom = [recipeField(garment.color, lang), recipeField(garment.fabric, lang), recipeField(garment.styling, lang)].filter(Boolean);
+    if (!custom.length && details.length === 1 && ["pale_gray_pink_visible_hem", "underskirt_hidden"].includes(details[0])) return detailName(details[0], lang);
+    const finishId = details.find((key) => finishes.includes(key));
+    const finish = recipeField(garment.color, lang) ? null : finishId;
+    const features = [...custom, ...details.filter((key) => !finishes.includes(key)).map((key) => detailName(key, lang))];
+    if (!finish && finishId) {
+      const genericFinish = finishId === "charcoal_matte"
+        ? {en: "matte finish", ja: "マットな質感", "zh-Hant": "霧面質感"}
+        : {en: "satin finish", ja: "サテン調の光沢", "zh-Hant": "緞光質感"};
+      features.push(genericFinish[lang]);
+    }
     const head = finish ? detailName(finish, lang) + (lang === "ja" ? "の" : lang === "en" ? " " : "") + name : name;
     if (!features.length) return head;
     const marks = lang === "en" ? [" (", ", ", ")"] : ["（", "、", "）"];
@@ -2376,7 +2722,7 @@ function setDetailChoice(garment, group, value) {
   garment.details = details;
 }
 function renderGarments() {
-  const priority = localizedName(draft.recipe_refinement?.priority_description);
+  const priority = draft.outfit_edited ? "" : localizedName(draft.recipe_refinement?.priority_description);
   $("recipe-priority").hidden = !priority;
   $("recipe-priority-text").textContent = priority ?? "";
   $("recipe-priority-evidence").textContent = draft.validation?.user_try_on ? t("有試穿樣本 · 本版提示詞待重跑") : t("原圖文字審查 · 待試穿");
@@ -2393,7 +2739,9 @@ function renderGarments() {
     const item = element("li");
     const details = garment.details ?? [];
     item.append(element("strong", garmentName(garment, uiLanguage)));
-    if (details.length) item.append(element("p", details.map((key) => detailName(key, uiLanguage)).join(" · ")));
+    const fields = [recipeField(garment.color), recipeField(garment.fabric), recipeField(garment.styling),
+      ...details.map((key) => detailName(key, uiLanguage))].filter(Boolean);
+    if (fields.length) item.append(element("p", fields.join(" · ")));
     const hem = "pale_gray_pink_visible_hem";
     const choices = garment.category_id === "underskirt"
       ? [[hem, t("露出裙擺")], ["underskirt_hidden", t("藏於裙內")]]
@@ -2415,8 +2763,7 @@ function renderGarments() {
       button.addEventListener("click", () => {
         if (value === selected) return;
         setDetailChoice(garment, group, value);
-        $("output-state").textContent = "";
-        renderWork(false);
+        applyOutfitEdit();
         $(button.id)?.focus({preventScroll:true});
       });
       controls.append(button);
@@ -2425,13 +2772,14 @@ function renderGarments() {
     return item;
   }));
   if (!garments.length) $("garment-list").append(element("li", t("未登錄單品。")));
+  renderGarmentEditor();
 }
-function traceSilhouette(ctx, shape) {
+function traceSilhouette(ctx, shape, fill = "#74516a") {
   const [shoulder, waist, hip, hem] = shape.torso;
   const outline = [[228,31],[218,42],[240-shoulder,48],[240-waist,108],[240-hip,145],[240-hem,235],
     [240+hem,235],[240+hip,145],[240+waist,108],[240+shoulder,48],[262,42],[252,31]];
   points(ctx, outline, true);
-  ctx.fillStyle = "#74516a";
+  ctx.fillStyle = fill;
   ctx.fill();
   ctx.strokeStyle = "#f0bad9";
   ctx.lineWidth = 2;
@@ -2443,8 +2791,7 @@ function applySilhouette(id) {
   for (const garment of draft.garments ?? []) {
     if (garment.category_id === "midi_skirt") setDetailChoice(garment, shapeIds, id);
   }
-  $("output-state").textContent = "";
-  renderWork(false);
+  applyOutfitEdit();
 }
 for (const [id, shape] of Object.entries(silhouetteTypes)) {
   const button = element("button", "", "quiet");
@@ -2473,6 +2820,9 @@ function renderSilhouette() {
     button.setAttribute("aria-pressed", String(button.dataset.shape === value));
     button.disabled = !allowsDetailChoice(shapeIds, button.dataset.shape);
   });
+  const swatches = swatchesIn(draft);
+  const fill = swatches[mainSwatchIndex(swatches)]?.hex ?? "#74516a";
+  $("silhouette-color").value = fill;
   $("silhouette-canvas").hidden = !shape;
   if (!shape) return;
   const ctx = resetCanvas("silhouette-canvas");
@@ -2482,12 +2832,222 @@ function renderSilhouette() {
   line(ctx, [135,108], [345,108], "#735e6d");
   line(ctx, [135,235], [345,235], "#735e6d");
   ctx.setLineDash([]);
-  traceSilhouette(ctx, shape);
+  traceSilhouette(ctx, shape, fill);
   line(ctx, [240-waist,108], [240+waist,108], "#d1a3bc");
   label(ctx, t("腰線"), 352, 108, "#e7d6e1", 14, "left");
   label(ctx, t("下擺"), 352, 235, "#e7d6e1", 14, "left");
   label(ctx, t("輪廓示意"), 240, 263, "#e7d6e1", 14);
 }
+
+const hexColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+
+function recipeField(values, lang = uiLanguage) {
+  return values?.[lang] || values?.["zh-Hant"] || values?.en || values?.ja || "";
+}
+
+function updateRecipeField(values, value) {
+  const next = {...values};
+  if (value.trim()) next[uiLanguage] = value.trim();
+  else delete next[uiLanguage];
+  return Object.keys(next).length ? next : undefined;
+}
+
+function applyOutfitEdit() {
+  draft.outfit_edited = true;
+  $("output-state").textContent = "";
+  renderWork(false);
+}
+
+function updatePalette(swatches, basis = "design_target") {
+  const palette = colorPalette(draft);
+  draft.parameters["color.palette"] = {...palette, basis, source: "author_defined", swatches};
+  applyOutfitEdit();
+}
+
+function replaceSwatchColor(swatch, hex, name) {
+  if (swatch.hex.toUpperCase() === hex) return updateRecipeField(swatch.name, name);
+  return name === (swatch.name?.[uiLanguage] ?? "") ? undefined : updateRecipeField(undefined, name);
+}
+
+let swatchEditorKey = "";
+function renderSwatchEditor() {
+  const swatches = swatchesIn(draft);
+  const select = $("swatch-item");
+  syncOptions(select, [["new", t("新增色票")], ...swatches.map((swatch, i) =>
+    [String(i), colorName(swatch, uiLanguage)])], select.value);
+  const swatch = select.value === "new" ? undefined : swatches[Number(select.value)];
+  const key = JSON.stringify([draft.recipe_id, draft.revision, uiLanguage, select.value, swatch]);
+  if (swatchEditorKey !== key) {
+    swatchEditorKey = key;
+    $("swatch-hex").value = swatch?.hex ?? "#B894AD";
+    $("swatch-name").value = swatch?.name?.[uiLanguage] ?? "";
+    $("swatch-role").value = swatch?.role ?? (swatches.length ? "secondary" : "dominant");
+  }
+  $("swatch-apply").textContent = t(swatch ? "套用色票" : "新增色票");
+  $("swatch-remove").hidden = !swatch;
+  $("assign-shares").hidden = !swatches.length || hasShares(swatches);
+}
+
+$("swatch-item").addEventListener("change", renderSwatchEditor);
+$("swatch-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const swatches = structuredClone(swatchesIn(draft));
+  const index = Number($("swatch-item").value);
+  const original = swatches[index];
+  const hex = $("swatch-hex").value.toUpperCase();
+  const name = $("swatch-name").value.trim();
+  const role = $("swatch-role").value;
+  if (!hexColor(hex) || !Object.hasOwn(shareRoles, role)) return;
+  const next = {
+    ...original, hex, role,
+    name: original ? replaceSwatchColor(original, hex, name) : updateRecipeField(undefined, name),
+    share: original?.share ?? null
+  };
+  if (next.name === undefined) delete next.name;
+  if (original) {
+    if (JSON.stringify(next) === JSON.stringify(original)) return;
+    swatches[index] = next;
+  } else {
+    const allocated = hasShares(swatches);
+    swatches.push(next);
+    if (allocated) redistributeShares(swatches, swatches.length - 1, Math.round(100 / swatches.length));
+  }
+  if (role === "dominant") {
+    const primaryIndex = original ? index : swatches.length - 1;
+    swatches.forEach((swatch, i) => {
+      if (i !== primaryIndex && swatch.role === "dominant") swatch.role = "secondary";
+    });
+  }
+  updatePalette(swatches, hasShares(swatches) ? "visible_outfit_area" : "design_target");
+  if (!original) {
+    $("swatch-item").value = String(swatches.length - 1);
+    renderSwatchEditor();
+  }
+});
+$("swatch-remove").addEventListener("click", () => {
+  const swatches = structuredClone(swatchesIn(draft));
+  const index = Number($("swatch-item").value);
+  if (!swatches[index]) return;
+  const allocated = hasShares(swatches);
+  swatches.splice(index, 1);
+  if (allocated && swatches.length) {
+    const remaining = swatches.reduce((sum, {share}) => sum + share, 0);
+    if (swatches.length === 1) swatches[0].share = 100;
+    else redistributeShares(swatches, 0, remaining ? Math.round(swatches[0].share * 100 / remaining) : Math.round(100 / swatches.length));
+  }
+  $("swatch-item").value = "new";
+  updatePalette(swatches, hasShares(swatches) ? "visible_outfit_area" : "design_target");
+});
+$("assign-shares").addEventListener("click", () => {
+  const swatches = structuredClone(swatchesIn(draft));
+  if (!swatches.length || hasShares(swatches)) return;
+  const share = Math.floor(100 / swatches.length);
+  swatches.forEach((swatch, i) => { swatch.share = share + (i < 100 % swatches.length ? 1 : 0); });
+  updatePalette(swatches, "visible_outfit_area");
+});
+
+function mainSwatchIndex(swatches) {
+  const dominant = swatches.findIndex(({role}) => role === "dominant");
+  return dominant < 0 ? 0 : dominant;
+}
+function applySilhouetteColor(hex) {
+  if (!hexColor(hex)) return;
+  const swatches = structuredClone(swatchesIn(draft));
+  const index = mainSwatchIndex(swatches);
+  const main = swatches[index];
+  const normalized = hex.toUpperCase();
+  if (main?.hex.toUpperCase() === normalized) return;
+  if (main) {
+    swatches[index].hex = normalized;
+    delete swatches[index].name;
+  } else swatches.push({hex: normalized, role: "dominant", share: null});
+  updatePalette(swatches, hasShares(swatches) ? "visible_outfit_area" : "design_target");
+}
+$("silhouette-color-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  applySilhouetteColor($("silhouette-color").value);
+});
+
+const garmentFields = [
+  ["name", "garment-name"],
+  ["fabric", "garment-fabric"],
+  ["color", "garment-color"],
+  ["styling", "garment-styling"]
+];
+let garmentEditorKey = "";
+function renderGarmentEditor() {
+  const garments = draft.garments ?? [];
+  const select = $("garment-item");
+  syncOptions(select, [["new", t("新增單品")], ...garments.map((garment, i) =>
+    [String(i), garmentName(garment, uiLanguage)])], select.value);
+  const garment = garments[Number(select.value)];
+  const key = JSON.stringify([draft.recipe_id, draft.revision, uiLanguage, select.value, garment]);
+  if (key !== garmentEditorKey) {
+    garmentEditorKey = key;
+    for (const [field, id] of garmentFields) $(id).value = garment?.[field]?.[uiLanguage] ?? "";
+    const list = $("garment-coded-details");
+    list.replaceChildren(...(garment?.details ?? []).map((detail) => {
+      const label = element("label");
+      const input = element("input");
+      input.type = "checkbox";
+      input.checked = true;
+      input.value = detail;
+      label.append(input, detailName(detail, uiLanguage));
+      return label;
+    }));
+    $("garment-detail-panel").hidden = !list.children.length;
+  }
+  $("garment-name").required = !garment;
+  $("garment-apply").textContent = t(garment ? "套用單品變更" : "新增單品");
+  $("garment-remove").hidden = !garment;
+}
+
+function removeDetachedRequirements() {
+  const required = draft.constraints?.required_detail_ids;
+  if (!required?.length) return;
+  const attached = new Set((draft.garments ?? []).flatMap(({details}) => details ?? []));
+  draft.constraints.required_detail_ids = required.filter((detail) => attached.has(detail));
+}
+$("garment-item").addEventListener("change", renderGarmentEditor);
+$("garment-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const garments = [...(draft.garments ?? [])];
+  const index = Number($("garment-item").value);
+  const original = garments[index];
+  if (!original && !$("garment-name").value.trim()) {
+    $("garment-name").focus();
+    return;
+  }
+  const garment = original ? {...original} : {item_id: crypto.randomUUID(), category_id: "observed_element", details: []};
+  for (const [field, id] of garmentFields) {
+    const updated = updateRecipeField(garment[field], $(id).value);
+    if (updated) garment[field] = updated;
+    else delete garment[field];
+  }
+  if (original?.details) {
+    garment.details = [...$("garment-coded-details").querySelectorAll("input:checked")].map(({value}) => value);
+  }
+  if (original && JSON.stringify(original) === JSON.stringify(garment)) return;
+  if (original) garments[index] = garment;
+  else garments.push(garment);
+  draft.garments = garments;
+  removeDetachedRequirements();
+  applyOutfitEdit();
+  if (!original) {
+    $("garment-item").value = String(garments.length - 1);
+    renderGarmentEditor();
+  }
+});
+$("garment-remove").addEventListener("click", () => {
+  const index = Number($("garment-item").value);
+  if (!draft.garments?.[index]) return;
+  draft.garments = draft.garments.filter((_, i) => i !== index);
+  $("garment-item").value = "new";
+  removeDetachedRequirements();
+  applyOutfitEdit();
+});
+
+$("silhouette-palette-link").addEventListener("click", () => showView("color"));
 
 const galaxyExamples = [
   ["E1", "復古學院", [2, 3, 4, 5, 2, 1]],
@@ -2603,50 +3163,209 @@ $("galaxy-canvas").addEventListener("click", (event) => {
   else renderGalaxy();
 });
 
-const exampleUrls = new Map();
+const exampleLimit = 4;
+const exampleAlbums = new Map();
 let exampleBusy = true;
 let exampleUnavailable = false;
 let exampleTarget = null;
+let exampleSelection = null;
+let renderedExamples = "";
+let stopArchiveCarousel = null;
+
+class ExampleError extends Error {}
 
 const exampleDb = new Promise((resolve, reject) => {
+  // Keep the database and store names from v0.4/v0.5. Both versions can open it.
   const request = indexedDB.open("style-atlas-example-images", 1);
   request.onupgradeneeded = () => request.result.createObjectStore("examples", {keyPath: "recipeId"});
-  request.onsuccess = () => resolve(request.result);
+  request.onsuccess = () => request.result ? resolve(request.result) : reject(new Error("Database unavailable"));
   request.onerror = () => reject(request.error);
-  request.onblocked = () => reject(new Error("Example image database is blocked"));
 });
+
+function exampleImages(entry) {
+  if (Array.isArray(entry?.images)) return entry.images;
+  return entry?.blob ? [{id: "legacy", blob: entry.blob}] : [];
+}
+
+function exampleRecord(recipeId, images, coverId) {
+  const cover = images.find(({id}) => id === coverId) ?? images[0];
+  // The legacy blob is the cover, so older builds can still display an image.
+  return {recipeId, images, coverId: cover?.id ?? null, blob: cover?.blob};
+}
+
 async function exampleTransaction(mode, action) {
   const db = await exampleDb;
   return new Promise((resolve, reject) => {
     const transaction = db.transaction("examples", mode);
-    const operation = action(transaction.objectStore("examples"));
-    transaction.oncomplete = () => resolve(operation.result);
-    transaction.onabort = () => reject(transaction.error);
+    let value;
+    let failure;
+    transaction.oncomplete = () => resolve(value);
+    transaction.onabort = () => reject(failure ?? transaction.error);
+    const store = transaction.objectStore("examples");
+    action(store, (request, handle) => {
+      request.onsuccess = () => {
+        try { value = handle(request.result); }
+        catch (error) {
+          failure = error;
+          transaction.abort();
+        }
+      };
+    });
   });
 }
-function setExampleUrl(recipeId, blob) {
-  const old = exampleUrls.get(recipeId);
-  if (old) URL.revokeObjectURL(old);
-  if (blob) exampleUrls.set(recipeId, URL.createObjectURL(blob));
-  else exampleUrls.delete(recipeId);
+
+function cacheExampleAlbum(entry) {
+  const {recipeId, coverId} = entry;
+  const previous = exampleAlbums.get(recipeId);
+  if (previous) previous.images.forEach(({url}) => URL.revokeObjectURL(url));
+  const images = exampleImages(entry).map(({id, blob}) => ({id, url: URL.createObjectURL(blob)}));
+  if (images.length) exampleAlbums.set(recipeId, {images, coverId});
+  else exampleAlbums.delete(recipeId);
 }
+
 function renderExample() {
-  const url = exampleUrls.get(draft.recipe_id);
-  const image = $("recipe-example-image");
-  image.hidden = !url;
-  if (url && image.getAttribute("src") !== url) image.src = url;
-  if (!url) image.removeAttribute("src");
-  image.alt = t("{0}的自訂例圖", baseName(draft) || t("配方"));
-  $("example-choose").textContent = url ? t("更換例圖") : t("上傳例圖");
-  $("example-choose").disabled = exampleBusy || exampleUnavailable;
-  $("example-remove").hidden = !url;
-  $("example-remove").disabled = exampleBusy || exampleUnavailable;
+  const recipeId = draft.recipe_id;
+  const {images, coverId} = exampleAlbums.get(recipeId) ?? {images: [], coverId: null};
+  const selected = (exampleSelection?.recipeId === recipeId && images.find(({id}) => id === exampleSelection.id))
+    || images.find(({id}) => id === coverId) || images[0];
+  const index = images.indexOf(selected);
+  exampleSelection = selected ? {recipeId, id: selected.id} : null;
+  const disabled = exampleBusy || exampleUnavailable;
+  const signature = JSON.stringify([recipeId, uiLanguage, disabled, selected?.id, coverId, images.map(({url}) => url)]);
+  if (signature === renderedExamples) return;
+  renderedExamples = signature;
+  $("example-count").textContent = images.length + " / " + exampleLimit;
+  const slots = $("example-slots");
+  slots.replaceChildren();
+  for (let i = 0; i < exampleLimit; i++) {
+    const item = images[i];
+    if (!item) {
+      // An empty slot is a shortcut to the same upload picker.
+      const slot = element("button", "+", "example-slot example-empty");
+      slot.type = "button";
+      slot.disabled = disabled;
+      slot.setAttribute("aria-label", t("新增樣板圖"));
+      slot.addEventListener("click", () => chooseExampleFiles());
+      slots.append(slot);
+      continue;
+    }
+    const button = element("button", "", "example-slot");
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(i === index));
+    const label = t("樣板圖 {0}", i + 1);
+    const isCover = item.id === coverId;
+    button.setAttribute("aria-label", isCover ? label + " · " + t("封面") : label);
+    const image = element("img");
+    image.src = item.url;
+    image.alt = "";
+    button.append(image, element("span", isCover ? t("封面") : String(i + 1), "example-badge"));
+    button.addEventListener("click", () => {
+      exampleSelection = {recipeId, id: item.id};
+      renderExample();
+      slots.children[i].focus();
+    });
+    slots.append(button);
+  }
+  $("example-choose").disabled = disabled || images.length >= exampleLimit;
+  $("example-tools").hidden = !selected;
+  const preview = $("example-preview-image");
+  if (selected) {
+    if (preview.getAttribute("src") !== selected.url) preview.setAttribute("src", selected.url);
+    preview.alt = t("樣板圖 {0}", index + 1);
+  } else preview.removeAttribute("src");
+  $("example-selected").textContent = selected ? t("目前選取樣板圖 {0}", index + 1) : "";
+  $("example-replace").disabled = disabled || !selected;
+  $("example-remove").disabled = disabled || !selected;
+  $("example-cover").disabled = disabled || !selected || selected.id === coverId;
+  $("example-left").disabled = disabled || index <= 0;
+  $("example-right").disabled = disabled || index < 0 || index >= images.length - 1;
 }
+
+function archiveExampleCarousel(card, album) {
+  const {images, coverId} = album;
+  const coverIndex = Math.max(0, images.findIndex(({id}) => id === coverId));
+  let index = coverIndex;
+  const frame = element("span", "", "archive-example-frame");
+  const image = element("img", "", "example-thumb");
+  image.alt = "";
+  image.loading = "lazy";
+  image.draggable = false;
+  frame.append(image);
+  function show(indexToShow) {
+    index = (indexToShow + images.length) % images.length;
+    image.src = images[index].url;
+    if (images.length > 1) count.textContent = (index + 1) + "/" + images.length;
+  }
+  const count = element("span", "", "archive-example-count");
+  if (images.length > 1) {
+    frame.classList.add("has-carousel");
+    count.setAttribute("aria-hidden", "true");
+    frame.append(count);
+    card.setAttribute("aria-description", t("可左右滑動或用方向鍵查看樣板圖。"));
+    let timer = null;
+    let touch = null;
+    let suppressClickUntil = 0;
+    const stop = () => {
+      clearInterval(timer);
+      timer = null;
+      if (stopArchiveCarousel === stop) stopArchiveCarousel = null;
+      show(coverIndex);
+    };
+    frame.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      stopArchiveCarousel?.();
+      stopArchiveCarousel = stop;
+      timer = setInterval(() => show(index + 1), 1500);
+    });
+    frame.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse" && timer !== null) stop();
+    });
+    frame.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch" || touch) return;
+      suppressClickUntil = 0;
+      touch = {id: event.pointerId, x: event.clientX, y: event.clientY};
+    });
+    frame.addEventListener("pointerup", (event) => {
+      if (event.pointerId !== touch?.id) return;
+      const dx = event.clientX - touch.x;
+      const dy = event.clientY - touch.y;
+      touch = null;
+      if (Math.abs(dx) < 24 || Math.abs(dx) <= Math.abs(dy)) return;
+      show(index + (dx < 0 ? 1 : -1));
+      suppressClickUntil = Date.now() + 400;
+    });
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      frame.addEventListener(type, (event) => { if (event.pointerId === touch?.id) touch = null; });
+    }
+    card.addEventListener("click", (event) => {
+      if (event.detail && Date.now() < suppressClickUntil) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    card.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      show(index + (event.key === "ArrowRight" ? 1 : -1));
+    });
+  }
+  show(coverIndex);
+  return frame;
+}
+
+function chooseExampleFiles(id = null) {
+  if (exampleBusy || exampleUnavailable) return;
+  exampleTarget = {recipeId: draft.recipe_id, id};
+  const input = $("example-file");
+  input.multiple = id === null;
+  input.click();
+}
+
 async function prepareExample(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20 * 1024 ** 2) {
-    throw new Error(t("請使用 20 MB 以內的 JPG、PNG 或 WebP。"));
+    throw new ExampleError("請使用 20 MB 以內的 JPG、PNG 或 WebP。");
   }
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(t("這張圖片無法讀取，請換一個檔案。")); });
+  const bitmap = await createImageBitmap(file).catch(() => { throw new ExampleError("這張圖片無法讀取，請換一個檔案。"); });
   try {
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
@@ -2654,40 +3373,114 @@ async function prepareExample(file) {
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return await new Promise((resolve, reject) => canvas.toBlob(
-      (blob) => blob ? resolve(blob) : reject(new Error(t("無法處理圖片。"))), "image/webp", 0.88));
+      (blob) => blob ? resolve(blob) : reject(new ExampleError("無法處理圖片。")), "image/webp", 0.88));
   } finally {
     bitmap.close();
   }
 }
-async function saveExample(recipeId, file) {
+
+async function updateExamples(recipeId, change, success, pending = "") {
+  if (exampleBusy || exampleUnavailable) return;
   exampleBusy = true;
   renderExample();
-  $("example-status").textContent = file ? t("正在處理例圖…") : t("正在還原預設…");
+  const status = (message) => {
+    if (draft.recipe_id === recipeId) $("example-status").textContent = t(message);
+  };
+  status(pending);
   try {
-    const blob = file ? await prepareExample(file) : null;
-    await exampleTransaction("readwrite", (store) => blob ? store.put({recipeId, blob}) : store.delete(recipeId));
-    setExampleUrl(recipeId, blob);
+    const edit = await change();
+    const entry = await exampleTransaction("readwrite", (store, read) => {
+      read(store.get(recipeId), (record) => {
+        const {images, coverId} = edit(exampleRecord(recipeId, [...exampleImages(record)], record?.coverId));
+        const next = exampleRecord(recipeId, images, coverId);
+        if (images.length) store.put(next);
+        else store.delete(recipeId);
+        return next;
+      });
+    });
+    cacheExampleAlbum(entry);
     if (screen === "archive") buildArchive();
-    $("example-status").textContent = draft.recipe_id === recipeId ? (blob ? t("已儲存為主例圖。") : t("已還原預設。")) : "";
+    status(success);
   } catch (error) {
-    $("example-status").textContent = error instanceof Error ? error.message : t("無法儲存例圖。請確認瀏覽器有可用空間後重試。");
+    status(error instanceof ExampleError ? error.message : "無法儲存例圖。請確認瀏覽器有可用空間後重試。");
   } finally {
     exampleBusy = false;
     renderExample();
   }
 }
-$("example-choose").addEventListener("click", () => {
-  exampleTarget = draft.recipe_id;
-  $("example-file").click();
-});
+
+function findExampleIndex(images, id) {
+  const index = images.findIndex((image) => image.id === id);
+  if (index < 0) throw new ExampleError("樣板圖已變更，請重新開啟工作台。");
+  return index;
+}
+
+async function addOrReplaceExamples({recipeId, id}, files) {
+  const count = exampleAlbums.get(recipeId)?.images.length ?? 0;
+  if ((id && files.length !== 1) || (!id && files.length + count > exampleLimit)) {
+    if (draft.recipe_id === recipeId) $("example-status").textContent = t("每份配方最多四張樣板圖。");
+    return;
+  }
+  await updateExamples(recipeId, async () => {
+    const incoming = [];
+    // Decode one image at a time and save the batch only after all files are valid.
+    for (const file of files) incoming.push({id: id ?? crypto.randomUUID(), blob: await prepareExample(file)});
+    return (album) => {
+      if (id) album.images[findExampleIndex(album.images, id)] = incoming[0];
+      else {
+        if (album.images.length + incoming.length > exampleLimit) throw new ExampleError("每份配方最多四張樣板圖。");
+        album.images.push(...incoming);
+      }
+      return album;
+    };
+  }, id ? "已替換樣板圖。" : "已新增樣板圖。", "正在處理例圖…");
+}
+
+function editSelectedExample(action, success) {
+  if (!exampleSelection || exampleSelection.recipeId !== draft.recipe_id) return;
+  const {recipeId, id} = exampleSelection;
+  return updateExamples(recipeId, () => (album) => {
+    action(album, findExampleIndex(album.images, id));
+    return album;
+  }, success);
+}
+
+function moveExample(offset) {
+  return editSelectedExample(({images}, index) => {
+    const target = index + offset;
+    if (target >= 0 && target < images.length) {
+      [images[index], images[target]] = [images[target], images[index]];
+    }
+  }, "已調整順序。");
+}
+
+$("example-choose").addEventListener("click", () => chooseExampleFiles());
+$("example-replace").addEventListener("click", () => chooseExampleFiles(exampleSelection?.id));
 $("example-file").addEventListener("change", (event) => {
-  const file = event.target.files[0];
+  const files = Array.from(event.target.files);
   event.target.value = "";
-  if (file && exampleTarget && !exampleBusy) void saveExample(exampleTarget, file);
+  const target = exampleTarget;
+  exampleTarget = null;
+  if (files.length && target) void addOrReplaceExamples(target, files);
 });
-$("example-remove").addEventListener("click", () => void saveExample(draft.recipe_id, null));
-exampleTransaction("readonly", (store) => store.getAll()).then((entries) => {
-  for (const {recipeId, blob} of entries) setExampleUrl(recipeId, blob);
+$("example-remove").addEventListener("click", () => void editSelectedExample(({images}, index) => {
+  images.splice(index, 1);
+}, "已刪除樣板圖。"));
+$("example-cover").addEventListener("click", () => void editSelectedExample((album, index) => {
+  album.coverId = album.images[index].id;
+}, "已設為圖鑑封面。"));
+$("example-left").addEventListener("click", () => void moveExample(-1));
+$("example-right").addEventListener("click", () => void moveExample(1));
+
+const examplesReady = exampleTransaction("readwrite", (store, read) => {
+  read(store.getAll(), (records) => records.map((entry) => {
+    if (Array.isArray(entry.images) || !entry.blob) return entry;
+    const migrated = exampleRecord(entry.recipeId, exampleImages(entry), "legacy");
+    store.put(migrated);
+    return migrated;
+  }));
+}).then((entries) => {
+  entries.forEach(cacheExampleAlbum);
   if (screen === "archive") buildArchive();
 }).catch(() => {
   exampleUnavailable = true;
@@ -2696,6 +3489,383 @@ exampleTransaction("readonly", (store) => store.getAll()).then((entries) => {
   exampleBusy = false;
   renderExample();
 });
+
+// Portable archives use ordinary ZIP (stored entries) so images stay as files.
+const transferFormat = "style-atlas-transfer";
+const transferLimit = 512 * 1024 * 1024;
+const zipEncoder = new TextEncoder();
+const zipDecoder = new TextDecoder("utf-8", {fatal: true});
+const crcTable = Uint32Array.from({length: 256}, (_, i) => {
+  for (let bit = 0; bit < 8; bit++) i = (i >>> 1) ^ (i & 1 ? 0xedb88320 : 0);
+  return i;
+});
+function zipCrc(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function writeZip(entries) {
+  const chunks = [], directory = [];
+  let offset = 0, directorySize = 0;
+  for (const [path, bytes] of entries) {
+    const name = zipEncoder.encode(path);
+    const crc = zipCrc(bytes);
+    const header = new Uint8Array(30 + name.length);
+    const local = new DataView(header.buffer);
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x800, true);
+    local.setUint16(12, 33, true); // DOS date: 1980-01-01
+    local.setUint32(14, crc, true);
+    local.setUint32(18, bytes.length, true);
+    local.setUint32(22, bytes.length, true);
+    local.setUint16(26, name.length, true);
+    header.set(name, 30);
+    const central = new Uint8Array(46 + name.length);
+    const info = new DataView(central.buffer);
+    info.setUint32(0, 0x02014b50, true);
+    info.setUint16(4, 20, true);
+    central.set(header.subarray(4, 28), 6);
+    info.setUint32(42, offset, true);
+    central.set(name, 46);
+    chunks.push(header, bytes);
+    directory.push(central);
+    offset += header.length + bytes.length;
+    directorySize += central.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.size, true);
+  end.setUint16(10, entries.size, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...directory, end.buffer], {type: "application/zip"});
+}
+
+class TransferError extends Error {}
+function requireTransfer(condition) {
+  if (!condition) throw new TransferError("無法讀取這個 Style Atlas 備份或配方包。");
+}
+function readZip(buffer) {
+  const view = new DataView(buffer);
+  const end = buffer.byteLength - 22;
+  requireTransfer(end >= 0 && view.getUint32(end, true) === 0x06054b50
+    && view.getUint32(end + 4, true) === 0 && view.getUint16(end + 20, true) === 0);
+  const count = view.getUint16(end + 10, true);
+  const start = view.getUint32(end + 16, true);
+  requireTransfer(count === view.getUint16(end + 8, true) && count > 0
+    && count <= 16001 && start + view.getUint32(end + 12, true) === end);
+  const entries = new Map();
+  let cursor = start, expectedOffset = 0;
+  for (let i = 0; i < count; i++) {
+    requireTransfer(cursor + 46 <= end && view.getUint32(cursor, true) === 0x02014b50
+      && view.getUint16(cursor + 8, true) === 0x800 && view.getUint16(cursor + 10, true) === 0
+      && view.getUint16(cursor + 34, true) === 0);
+    const crc = view.getUint32(cursor + 16, true);
+    const size = view.getUint32(cursor + 24, true);
+    const length = view.getUint16(cursor + 28, true);
+    const offset = view.getUint32(cursor + 42, true);
+    requireTransfer(length > 0 && cursor + 46 + length <= end && offset === expectedOffset && offset + 30 <= start
+      && view.getUint32(cursor + 20, true) === size && view.getUint32(cursor + 30, true) === 0
+      && view.getUint32(offset, true) === 0x04034b50
+      && view.getUint16(offset + 6, true) === 0x800 && view.getUint16(offset + 8, true) === 0
+      && view.getUint32(offset + 14, true) === crc && view.getUint32(offset + 18, true) === size
+      && view.getUint32(offset + 22, true) === size && view.getUint16(offset + 26, true) === length
+      && view.getUint16(offset + 28, true) === 0);
+    const dataStart = offset + 30 + length;
+    expectedOffset = dataStart + size;
+    requireTransfer(expectedOffset <= start);
+    const path = zipDecoder.decode(new Uint8Array(buffer, cursor + 46, length));
+    requireTransfer(path === zipDecoder.decode(new Uint8Array(buffer, offset + 30, length)) && !entries.has(path));
+    const bytes = new Uint8Array(buffer, dataStart, size);
+    requireTransfer(zipCrc(bytes) === crc);
+    entries.set(path, bytes);
+    cursor += 46 + length;
+  }
+  requireTransfer(cursor === end && expectedOffset === start);
+  return entries;
+}
+
+const imageTypes = {"image/webp": "webp", "image/jpeg": "jpg", "image/png": "png"};
+const packageId = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
+const plainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const textMap = (value) => value == null || (plainObject(value) && Object.values(value).every((text) => typeof text === "string"));
+const albumPath = (recipeId, image) => "images/" + recipeId + "/" + image.id + "." + imageTypes[image.type];
+
+async function createTransfer(kind, records, storedAlbums, release = null) {
+  const ids = new Set(records.map(([recipe]) => recipe.recipe_id));
+  const entries = new Map();
+  const albums = [];
+  let total = 0;
+  for (const entry of storedAlbums) {
+    if (!ids.has(entry.recipeId)) continue;
+    const images = [];
+    for (const {id, blob} of exampleImages(entry)) {
+      requireTransfer(packageId(id) && Object.hasOwn(imageTypes, blob.type));
+      const image = {id, type: blob.type};
+      entries.set(albumPath(entry.recipeId, image), new Uint8Array(await blob.arrayBuffer()));
+      total += blob.size;
+      images.push(image);
+    }
+    if (images.length) albums.push({recipeId: entry.recipeId, coverId: entry.coverId ?? images[0].id, images});
+  }
+  const manifest = {format: transferFormat, version: 1, kind, records, albums};
+  if (release) {
+    const [recipe] = records[0];
+    manifest.card = {
+      id: recipe.recipe_id + "@r" + recipe.revision,
+      recipeId: recipe.recipe_id,
+      revision: recipe.revision,
+      displayCode: recipe.display_code,
+      name: recipe.name,
+      creator: release.creator,
+      usage: release.usage,
+      ...(typeof recipe.original_card?.id === "string" ? {sourceCardId: recipe.original_card.id} : {})
+    };
+  }
+  const metadata = zipEncoder.encode(JSON.stringify(manifest, null, 2));
+  if (total + metadata.length + 300 * entries.size > transferLimit) {
+    throw new TransferError("備份超過 512 MB。請改用單份配方包。");
+  }
+  const zip = writeZip(new Map([["manifest.json", metadata], ...entries]));
+  return {zip, imageCount: entries.size};
+}
+
+function validRecipe(recipe) {
+  if (!plainObject(recipe) || !packageId(recipe.recipe_id) || typeof recipe.display_code !== "string"
+    || !/^\d{1,12}$/.test(recipe.display_code) || !Number.isSafeInteger(recipe.revision) || recipe.revision < 1
+    || !textMap(recipe.name) || !plainObject(recipe.parameters)
+    || !textMap(recipe.recipe_refinement?.priority_description)) return false;
+  const params = recipe.parameters;
+  const swatches = params["color.palette"]?.swatches;
+  if (params["form.silhouette"] != null && !shapeIds.includes(params["form.silhouette"])) return false;
+  if (swatches != null && (!Array.isArray(swatches) || !swatches.every((swatch) => plainObject(swatch)
+    && typeof swatch.hex === "string" && /^#[a-f0-9]{6}$/i.test(swatch.hex) && textMap(swatch.name)
+    && (swatch.role == null || ["dominant", "secondary", "accent"].includes(swatch.role))
+    && (swatch.share == null || (Number.isFinite(swatch.share) && swatch.share >= 0 && swatch.share <= 100))))) return false;
+  if (recipe.garments != null && (!Array.isArray(recipe.garments) || !recipe.garments.every((item) => plainObject(item)
+    && [item.name, item.fabric, item.color, item.styling].every(textMap) && (item.category_id == null || typeof item.category_id === "string")
+    && (item.details == null || (Array.isArray(item.details) && item.details.every((key) => typeof key === "string")))))) return false;
+  const source = seedReference(recipe);
+  return !source || (Array.isArray(source.crop_px) && source.crop_px.length === 4 && source.crop_px.every(Number.isFinite)
+    && textMap(source.source_category_name) && typeof source.source_name_ja === "string");
+}
+
+async function parseTransfer(file) {
+  if (file.size > transferLimit) throw new TransferError("備份超過 512 MB。請改用單份配方包。");
+  const entries = readZip(await file.arrayBuffer());
+  const metadata = entries.get("manifest.json");
+  requireTransfer(metadata && metadata.length <= 32 * 1024 * 1024);
+  entries.delete("manifest.json");
+  const manifest = JSON.parse(zipDecoder.decode(metadata));
+  requireTransfer(manifest?.format === transferFormat && manifest.version === 1
+    && ["backup", "recipe"].includes(manifest.kind) && Array.isArray(manifest.records)
+    && manifest.records.length > 0 && manifest.records.length <= 4000 && Array.isArray(manifest.albums));
+  const recipeIds = new Set();
+  for (const versions of manifest.records) {
+    requireTransfer(Array.isArray(versions) && versions.length > 0 && versions.every(validRecipe));
+    const [first] = versions;
+    requireTransfer(!recipeIds.has(first.recipe_id) && versions.every((recipe, i) => recipe.recipe_id === first.recipe_id
+      && recipe.display_code === first.display_code && (i === 0 || recipe.revision > versions[i - 1].revision)));
+    recipeIds.add(first.recipe_id);
+  }
+  if (manifest.kind === "recipe") {
+    const card = manifest.card;
+    const [recipe] = manifest.records[0];
+    requireTransfer(recipeIds.size === 1 && manifest.records[0].length === 1 && card?.recipeId === recipe.recipe_id
+      && card.revision === recipe.revision && card.id === recipe.recipe_id + "@r" + recipe.revision
+      && card.displayCode === recipe.display_code && textMap(card.name)
+      && typeof card.creator === "string" && card.creator.length <= 120
+      && typeof card.usage === "string" && card.usage.length <= 400);
+  }
+  const albums = new Map();
+  for (const album of manifest.albums) {
+    requireTransfer(recipeIds.has(album?.recipeId) && !albums.has(album.recipeId) && Array.isArray(album.images)
+      && album.images.length > 0 && album.images.length <= exampleLimit);
+    const images = [];
+    for (const image of album.images) {
+      requireTransfer(packageId(image?.id) && Object.hasOwn(imageTypes, image.type));
+      const path = albumPath(album.recipeId, image);
+      const bytes = entries.get(path);
+      requireTransfer(bytes?.length > 0 && bytes.length <= 20 * 1024 ** 2);
+      entries.delete(path);
+      const blob = new Blob([bytes], {type: image.type});
+      const bitmap = await createImageBitmap(blob).catch(() => null);
+      requireTransfer(bitmap);
+      bitmap.close();
+      images.push({id: image.id, blob});
+    }
+    requireTransfer(images.some(({id}) => id === album.coverId));
+    albums.set(album.recipeId, exampleRecord(album.recipeId, images, album.coverId));
+  }
+  requireTransfer(entries.size === 0);
+  return {...manifest, albums};
+}
+
+async function equalAlbums(a, b) {
+  const left = exampleImages(a), right = exampleImages(b);
+  if (left.length !== right.length || (a.coverId ?? left[0]?.id) !== b.coverId) return false;
+  for (let i = 0; i < left.length; i++) {
+    if (left[i].id !== right[i].id || left[i].blob.size !== right[i].blob.size || left[i].blob.type !== right[i].blob.type) return false;
+    const x = new Uint8Array(await left[i].blob.arrayBuffer());
+    const y = new Uint8Array(await right[i].blob.arrayBuffer());
+    if (!x.every((byte, index) => byte === y[index])) return false;
+  }
+  return true;
+}
+
+async function planTransfer(payload, current, storedAlbums) {
+  const records = new Map(current.records.map((versions) => [versions[0].recipe_id, versions]));
+  const byCode = new Map(current.records.map(([recipe]) => [recipe.display_code, recipe.recipe_id]));
+  const localAlbums = new Map(storedAlbums.map((album) => [album.recipeId, album]));
+  const additions = [];
+  let nextCode = current.nextCode;
+  let changed = 0, copies = 0;
+  for (const incoming of payload.records) {
+    const [{recipe_id: id, display_code: code}] = incoming;
+    const existing = records.get(id);
+    const album = payload.albums.get(id);
+    const localAlbum = localAlbums.get(id);
+    const compatible = !existing || incoming.slice(0, Math.min(incoming.length, existing.length))
+      .every((recipe, i) => JSON.stringify(recipe) === JSON.stringify(existing[i]));
+    const sameAlbum = album && localAlbum && await equalAlbums(localAlbum, album);
+    // A shared pack becomes a personal copy. Backups merge matching histories.
+    const copy = payload.kind === "recipe" || !compatible || (album && localAlbum && !sameAlbum);
+    if (!copy && existing && existing.length >= incoming.length && (!album || sameAlbum)) continue;
+    const newId = copy ? crypto.randomUUID() : id;
+    let newCode = code;
+    if (copy || (byCode.has(code) && byCode.get(code) !== id)) {
+      do { newCode = String(nextCode++).padStart(4, "0"); } while (byCode.has(newCode));
+    }
+    const versions = (existing && !copy && existing.length >= incoming.length) ? existing : incoming.map((recipe) => ({
+      ...recipe,
+      recipe_id: newId,
+      display_code: newCode,
+      ...(payload.kind === "recipe" ? {revision: 1, original_card: payload.card} : {})
+    }));
+    records.set(newId, versions);
+    byCode.set(newCode, newId);
+    if (album && (copy || !localAlbum)) additions.push({...album, recipeId: newId});
+    changed++;
+    if (copy) copies++;
+  }
+  return {library: {...current, records: [...records.values()], nextCode}, additions, changed, copies};
+}
+
+let transferBusy = false;
+let transferMessage = [];
+function transferStatus(...message) {
+  transferMessage = message;
+  $("transfer-status").textContent = t(...message) ?? "";
+  if (message.length) $("transfer-panel").open = true;
+}
+async function runTransfer(work, fallback) {
+  await examplesReady;
+  if (transferBusy || exampleBusy || saving) return;
+  transferBusy = exampleBusy = true;
+  renderExample();
+  for (const id of ["export-backup", "export-pack", "import-pack"]) $(id).disabled = true;
+  try { await work(); }
+  catch (err) { transferStatus(err instanceof TransferError ? err.message : fallback); }
+  finally {
+    transferBusy = exampleBusy = false;
+    renderExample();
+    for (const id of ["export-backup", "export-pack", "import-pack"]) $(id).disabled = false;
+  }
+}
+async function storedExampleAlbums() {
+  if (exampleUnavailable) throw new TransferError("目前無法讀取樣板圖資料，請在原本的瀏覽器開啟工作台。");
+  return exampleTransaction("readonly", (store, read) => read(store.getAll(), (entries) => entries));
+}
+function currentLibraryForTransfer() {
+  const loaded = storageAvailable ? readLibrary() : library;
+  return storageAvailable ? loaded : library;
+}
+async function exportTransfer(kind) {
+  // Capture the chosen revision before any async work. Never package an unsaved draft.
+  const recipe = structuredClone(saved);
+  const cards = kind === "recipe" ? [[recipe]] : null;
+  const release = cards ? {creator: $("pack-creator").value.trim(), usage: $("pack-usage").value.trim()} : null;
+  await runTransfer(async () => {
+    transferStatus("正在準備 ZIP…");
+    const records = cards ?? currentLibraryForTransfer().records;
+    const {zip, imageCount} = await createTransfer(kind, records, await storedExampleAlbums(), release);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(zip);
+    link.download = kind === "recipe" ? "style-atlas-" + recipe.display_code + "-r" + recipe.revision + ".zip"
+      : "style-atlas-backup-" + new Date().toISOString().slice(0, 10) + ".zip";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    transferStatus("已匯出 {0} 份配方、{1} 張樣板圖。", records.length, imageCount);
+  }, "無法匯出 ZIP，請重試。");
+}
+
+async function commitTransfer(plan) {
+  if (!plan.changed) return;
+  const previous = localStorage.getItem(storageKey);
+  const records = plan.library.records.filter((versions) => versions.length > 1 || !isSeedBaseline(versions[0]));
+  const snapshot = JSON.stringify({...plan.library, records});
+  if (!plan.additions.length) {
+    localStorage.setItem(storageKey, snapshot);
+    return;
+  }
+  let wroteLibrary = false;
+  try {
+    await exampleTransaction("readwrite", (store, read) => {
+      read(store.getAllKeys(), (keys) => {
+        const occupied = new Set(keys);
+        if (plan.additions.some((item) => occupied.has(item.recipeId))) {
+          throw new TransferError("樣板圖剛有變更，請重新匯入。");
+        }
+        plan.additions.forEach((item) => store.put(item));
+        // A failed recipe write aborts the same image transaction.
+        localStorage.setItem(storageKey, snapshot);
+        wroteLibrary = true;
+      });
+    });
+  } catch (err) {
+    if (wroteLibrary && localStorage.getItem(storageKey) === snapshot) {
+      if (previous === null) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, previous);
+    }
+    throw err;
+  }
+}
+
+async function importTransfer(file) {
+  await runTransfer(async () => {
+    transferStatus("正在檢查備份…");
+    let payload;
+    try { payload = await parseTransfer(file); }
+    catch (err) { throw err instanceof TransferError ? err : new TransferError("無法讀取這個 Style Atlas 備份或配方包。"); }
+    const apply = async () => {
+      const current = currentLibraryForTransfer();
+      const stored = await storedExampleAlbums();
+      const plan = await planTransfer(payload, current, stored);
+      await commitTransfer(plan);
+      library = plan.library;
+      record = library.records.find((versions) => versions[0].recipe_id === draft.recipe_id) ?? record;
+      // Refresh from committed data, including albums edited in another tab.
+      for (const recipeId of exampleAlbums.keys()) cacheExampleAlbum({recipeId, images: []});
+      [...stored, ...plan.additions].forEach(cacheExampleAlbum);
+      if (screen === "archive") buildArchive();
+      renderWork();
+      transferStatus("已匯入 {0} 份配方，其中 {1} 份另存為副本。", plan.changed, plan.copies);
+    };
+    if (navigator.locks) await navigator.locks.request(storageKey, apply);
+    else await apply();
+  }, "匯入未完成，請確認瀏覽器有可用空間後重試。");
+}
+
+$("export-backup").addEventListener("click", () => void exportTransfer("backup"));
+$("export-pack").addEventListener("click", () => void exportTransfer("recipe"));
+$("import-pack").addEventListener("click", () => $("transfer-file").click());
+$("transfer-file").addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (file) void importTransfer(file);
+});
+
 
 $("ui-language").addEventListener("change", (event) => {
   uiLanguage = event.target.value;
